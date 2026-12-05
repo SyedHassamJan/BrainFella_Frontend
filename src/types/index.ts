@@ -226,6 +226,22 @@ export interface PathwayAssessmentItem {
   safetyFlag: boolean
   nextStep: NextStepCode
   createdAt: string
+  reviewStatus?: 'PENDING' | 'REVIEWED'
+  reviewedAt?: string | null
+}
+
+export interface GuardianObservation {
+  id: string
+  source: 'GUARDIAN_OBSERVED'
+  category: string
+  categoryLabel: string
+  description: string
+  observedOn: string
+  isCrisis: boolean
+  createdAt: string
+  guardianName: string
+  relationship: string | null
+  crisisSupport?: string
 }
 
 export interface PathwaySummary {
@@ -241,8 +257,44 @@ export interface PathwaySummary {
     | { kind: 'mood_energy_sleep'; days: number; checkIns: number; averageEnergy: number | null; averageSleepHours: number | null; shortestSleepHours: number | null; nightsUnder5Hours: number }
   safety: { flagged: boolean; message: string }
   nextStep: { code: NextStepCode; text: string }
+  guardianObservations?: { source: string; collected: boolean; note: string; days?: number; items?: GuardianObservation[] }
+  clinicianReview?: { source: string; status: 'PENDING' | 'REVIEWED'; reviewerName: string | null; reviewedAt: string | null; note: string | null }
   limitations: string[]
   contentStatus: string
+}
+
+// ---- Guardian module (website only for guardians; patients manage it in the app)
+export interface GuardianPatient {
+  patientId: string
+  name: string
+  relationship: string | null
+  acceptedAt: string | null
+  permissions: { key: string; label: string }[]
+}
+export interface GuardianOverview {
+  patient: { id: string; name: string } | null
+  relationship: string | null
+  shared: { key: string; label: string }[]
+  notShared: { key: string; label: string }[]
+  checkIns: { id: string; loggedAt: string; mood: string; intensity: number; energy: number | null; sleepHours: number | null }[] | null
+  pathways: { id: string; pathwayName: string; createdAt: string; nextStep: { code: NextStepCode; text: string }; reviewed: boolean; reviewedAt: string | null }[] | null
+  activities: { title: string; entries: number }[] | null
+  appointments: { id: string; scheduledAt: string; status: string; sessionType: string; therapistName: string }[] | null
+  note: string
+}
+
+export interface AuditLogEntry {
+  id: string
+  actorId: string | null
+  actorRole: string | null
+  actorName: string | null
+  action: string
+  resourceType: string
+  subjectUserId: string | null
+  subjectName: string | null
+  outcome: string
+  statusCode: number | null
+  createdAt: string
 }
 
 export interface ActivityField {

@@ -7,7 +7,7 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   return (
-    <AuthGuard allowedRoles={['PATIENT', 'THERAPIST', 'ADMIN']}>
+    <AuthGuard allowedRoles={['PATIENT', 'THERAPIST', 'ADMIN', 'GUARDIAN']}>
       <div style={{ minHeight: '100vh', background: 'var(--color-bg)' }}>
         <Navbar />
         {/* 80px offset clears the fixed navbar height (18px padding top/bottom + ~44px content) */}

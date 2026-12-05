@@ -3,7 +3,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { signupSchema, type SignupFormValues } from '@/schemas/signupSchema'
 import { useSignup } from '@/hooks/useSignup'
 import { PasswordStrength } from './PasswordStrength'
@@ -49,6 +49,7 @@ export function SignupForm() {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
@@ -56,6 +57,12 @@ export function SignupForm() {
   })
 
   const password = watch('password', '')
+  const role = watch('role')
+
+  // Links in the guardian invite email open /signup?guardian=1 with Guardian preselected.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('guardian') === '1') setValue('role', 'GUARDIAN')
+  }, [setValue])
 
   const onSubmit = (values: SignupFormValues) => {
     signupMutation.mutate(values)
@@ -184,8 +191,8 @@ export function SignupForm() {
         {/* Role selector */}
         <div>
           <label style={labelStyle}>I am signing up as</label>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            {(['PATIENT', 'THERAPIST'] as const).map((role) => (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+            {(['PATIENT', 'THERAPIST', 'GUARDIAN'] as const).map((role) => (
               <label
                 key={role}
                 style={{
@@ -208,12 +215,32 @@ export function SignupForm() {
                   value={role}
                   style={{ accentColor: 'var(--color-blue)' }}
                 />
-                {role === 'PATIENT' ? '🎓 Patient' : '🩺 Therapist'}
+                {role === 'PATIENT' ? '🎓 Patient' : role === 'THERAPIST' ? '🩺 Therapist' : '🤝 Guardian'}
               </label>
             ))}
           </div>
           {errors.role && <p style={errorStyle}>{errors.role.message}</p>}
         </div>
+
+        {/* Guardians join only by invitation: the patient gives them a code from the app */}
+        {role === 'GUARDIAN' ? (
+          <div>
+            <label style={labelStyle} htmlFor="invite-code">Invite code</label>
+            <input
+              {...register('inviteCode')}
+              id="invite-code"
+              placeholder="e.g. AB3D-EF9H"
+              autoComplete="off"
+              style={{ ...inputStyle, letterSpacing: 2, textTransform: 'uppercase' }}
+              onFocus={onFocus}
+              onBlur={onBlur}
+            />
+            <p style={{ marginTop: 6, fontSize: '0.8rem', color: 'var(--color-muted, #64748b)' }}>
+              The person who invited you created this code in their BrainHealth app (it was also emailed to you). You will only see what they choose to share.
+            </p>
+            {errors.inviteCode && <p style={errorStyle}>{errors.inviteCode.message}</p>}
+          </div>
+        ) : null}
 
         {/* Terms */}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>

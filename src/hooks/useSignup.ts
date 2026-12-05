@@ -18,6 +18,7 @@ export function useSignup() {
         email: values.email,
         password: values.password,
         role: values.role,
+        ...(values.role === 'GUARDIAN' && { inviteCode: values.inviteCode?.trim() }),
       })
 
       // Step 2: Sign in to get tokens
@@ -39,7 +40,7 @@ export function useSignup() {
         createdAt: new Date().toISOString(),
       })
       // A new therapist goes straight to uploading their CV for review.
-      router.push(data.role === 'THERAPIST' ? ROUTES.THERAPIST_APPLICATION : ROUTES.JOURNAL)
+      router.push(data.role === 'THERAPIST' ? ROUTES.THERAPIST_APPLICATION : data.role === 'GUARDIAN' ? ROUTES.GUARDIAN : ROUTES.JOURNAL)
     },
   })
 }

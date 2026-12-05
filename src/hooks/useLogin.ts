@@ -37,7 +37,7 @@ import type { AxiosError } from 'axios'
         PATIENT: ROUTES.JOURNAL,
         THERAPIST: ROUTES.NOTIFICATIONS,
         ADMIN: ROUTES.ADMIN_THERAPISTS, // not reachable: the API sends admins to the admin login page
-        GUARDIAN: ROUTES.HOME,
+        GUARDIAN: ROUTES.GUARDIAN,
       }
       router.push(redirectMap[data.role] ?? ROUTES.HOME)
     },

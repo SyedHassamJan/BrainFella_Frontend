@@ -9,10 +9,12 @@ import {
   usePatientErpPlans,
   usePatientPathways,
   usePatientPathwaySummary,
+  usePatientGuardianObservations,
+  useReviewPathwaySummary,
   useSaveErpPlan,
   type ErpPlanInput,
 } from '@/hooks/useTherapistPatients'
-import type { ApiError, ErpPlan, ErpStep, NextStepCode, PathwaySummary } from '@/types'
+import type { ApiError, ErpPlan, ErpStep, GuardianObservation, NextStepCode, PathwaySummary } from '@/types'
 
 const body: React.CSSProperties = { fontFamily: "'DM Sans', sans-serif", color: 'var(--color-dark)', fontSize: '0.95rem' }
 const muted: React.CSSProperties = { ...body, color: 'var(--color-text-muted)', fontSize: '0.85rem' }
@@ -58,10 +60,61 @@ function CrisisPill() {
 
 // ---------------------------------------------------------------- Pathways
 
-function SummaryView({ s }: { s: PathwaySummary }) {
+/** Clinician review: mark the summary reviewed, with an optional note the patient will see. */
+function ReviewBox({ s, patientId }: { s: PathwaySummary; patientId: string }) {
+  const review = useReviewPathwaySummary(patientId)
+  const [note, setNote] = useState(s.clinicianReview?.note ?? '')
+  const r = s.clinicianReview
+  const reviewed = r?.status === 'REVIEWED'
+  return (
+    <div style={{ background: reviewed ? 'rgba(16,185,129,0.06)' : 'rgba(79,70,229,0.05)', borderRadius: 12, padding: 12, display: 'grid', gap: 8 }}>
+      <span style={label}>Clinician review</span>
+      {reviewed ? (
+        <p style={body}>
+          Reviewed by {r?.reviewerName ?? 'a clinician'} · {fmt(r?.reviewedAt)}
+          {r?.note ? <><br /><span style={muted}>&ldquo;{r.note}&rdquo;</span></> : null}
+        </p>
+      ) : (
+        <p style={muted}>Pending. Marking it reviewed tells the patient a professional has read it; your note is shown to them.</p>
+      )}
+      <textarea
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        maxLength={2000}
+        rows={2}
+        placeholder="Note for the patient and the record (optional), e.g. Discussed in session; follow-up booked."
+        style={{ ...input, resize: 'vertical' }}
+      />
+      {review.error ? <p style={{ ...muted, color: '#be123c' }}>{(review.error as AxiosError<ApiError>).response?.data?.message ?? 'Could not save the review.'}</p> : null}
+      <div>
+        <button style={button()} disabled={review.isPending} onClick={() => review.mutate({ id: s.id, note: note.trim() })}>
+          {review.isPending ? 'Saving…' : reviewed ? 'Update review' : 'Mark as reviewed'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function ObservationRows({ items }: { items: GuardianObservation[] }) {
+  return (
+    <>
+      {items.map((o) => (
+        <div key={o.id} style={{ padding: '6px 0' }}>
+          <p style={muted}>
+            {o.categoryLabel} · {fmt(o.observedOn, false)} · {o.guardianName}{o.relationship ? ` (${o.relationship})` : ''} {o.isCrisis ? <CrisisPill /> : null}
+          </p>
+          <p style={{ ...body, whiteSpace: 'pre-wrap' }}>{o.description}</p>
+        </div>
+      ))}
+    </>
+  )
+}
+
+function SummaryView({ s, patientId }: { s: PathwaySummary; patientId: string }) {
   return (
     <div style={{ display: 'grid', gap: 14, background: 'rgba(0,0,0,0.02)', borderRadius: 16, padding: 16, marginTop: 10 }}>
       <p style={muted}>{s.disclaimer}</p>
+      <ReviewBox key={s.id + (s.clinicianReview?.reviewedAt ?? '')} s={s} patientId={patientId} />
       <div>
         <span style={label}>Next step shown to the patient</span>
         <p style={body}>{s.nextStep.text}</p>
@@ -94,9 +147,25 @@ function SummaryView({ s }: { s: PathwaySummary }) {
         )}
       </div>
       <div>
+        <span style={label}>Guardian observations, last {s.guardianObservations?.days ?? 30} days (guardian-reported)</span>
+        {s.guardianObservations?.items?.length ? <ObservationRows items={s.guardianObservations.items} /> : <p style={muted}>{s.guardianObservations?.note ?? 'None.'}</p>}
+      </div>
+      <div>
         <span style={label}>Limitations</span>
         {s.limitations.map((l) => <p key={l} style={muted}>• {l}</p>)}
       </div>
+    </div>
+  )
+}
+
+/** Everything the patient's guardian has recorded (observable changes only; labelled guardian-reported). */
+function GuardianObservationsBlock({ patientId }: { patientId: string }) {
+  const q = usePatientGuardianObservations(patientId)
+  if (!q.data?.length) return null
+  return (
+    <div style={{ marginTop: 18 }}>
+      <span style={label}>Guardian observations (guardian-reported, not verified symptoms)</span>
+      <ObservationRows items={q.data} />
     </div>
   )
 }
@@ -107,7 +176,7 @@ export function PathwaySection({ patientId }: { patientId: string }) {
   const summary = usePatientPathwaySummary(patientId, open)
   if (q.isLoading) return <Loading />
   if (q.error) return <LoadError error={q.error} />
-  if (!q.data?.length) return <p style={muted}>No guided-question sessions yet.</p>
+  if (!q.data?.length) return <><p style={muted}>No guided-question sessions yet.</p><GuardianObservationsBlock patientId={patientId} /></>
   return (
     <div>
       <p style={{ ...muted, marginBottom: 8 }}>
@@ -121,14 +190,16 @@ export function PathwaySection({ patientId }: { patientId: string }) {
               <span style={{ ...body, fontWeight: 700 }}>{PATHWAY_NAME[a.pathway]} · {fmt(a.createdAt)}</span>
               <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 {a.safetyFlag ? <CrisisPill /> : null}
+                {a.reviewStatus === 'REVIEWED' ? <span style={pill('rgba(16,185,129,0.1)', '#047857')}>Reviewed</span> : null}
                 <span style={pill(ns.bg, ns.fg)}>{ns.text}</span>
                 <button style={button(false)} onClick={() => setOpen(open === a.id ? null : a.id)}>{open === a.id ? 'Hide' : 'View summary'}</button>
               </span>
             </div>
-            {open === a.id ? (summary.isLoading ? <Loading /> : summary.error ? <LoadError error={summary.error} /> : summary.data ? <SummaryView s={summary.data} /> : null) : null}
+            {open === a.id ? (summary.isLoading ? <Loading /> : summary.error ? <LoadError error={summary.error} /> : summary.data ? <SummaryView s={summary.data} patientId={patientId} /> : null) : null}
           </div>
         )
       })}
+      <GuardianObservationsBlock patientId={patientId} />
     </div>
   )
 }

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { BookOpen, Bell, LogOut, User, LayoutDashboard, Settings, Stethoscope, ShieldCheck, Users, CalendarDays } from 'lucide-react'
+import { BookOpen, Bell, LogOut, User, LayoutDashboard, Settings, Stethoscope, ShieldCheck, Users, CalendarDays, ScrollText, HeartHandshake } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { useAuth } from '@/hooks/useAuth'
 import { useUnreadNotificationCount } from '@/hooks/useNotifications'
@@ -113,10 +113,22 @@ export function Navbar() {
                 </>
               ) : null}
 
-              {/* Admin: review therapist applications */}
+              {/* Admin: review therapist applications, access log */}
               {user.role === 'ADMIN' ? (
-                <NavLink href={ROUTES.ADMIN_THERAPISTS} icon={<ShieldCheck size={15} />} onHero={onHero}>
-                  Therapists
+                <>
+                  <NavLink href={ROUTES.ADMIN_THERAPISTS} icon={<ShieldCheck size={15} />} onHero={onHero}>
+                    Therapists
+                  </NavLink>
+                  <NavLink href={ROUTES.ADMIN_AUDIT} icon={<ScrollText size={15} />} onHero={onHero}>
+                    Access log
+                  </NavLink>
+                </>
+              ) : null}
+
+              {/* Guardian: the people who invited them */}
+              {user.role === 'GUARDIAN' ? (
+                <NavLink href={ROUTES.GUARDIAN} icon={<HeartHandshake size={15} />} onHero={onHero}>
+                  Guardian
                 </NavLink>
               ) : null}
 

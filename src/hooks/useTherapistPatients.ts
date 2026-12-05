@@ -7,6 +7,7 @@ import type {
   JournalEntry,
   PathwayAssessmentItem,
   PathwaySummary,
+  GuardianObservation,
   MoodLogEntry,
   PaginatedResponse,
   QuestionnaireResult,
@@ -66,6 +67,22 @@ export const usePatientPathwaySummary = (patientId: string, id: string | null) =
     queryFn: get<PathwaySummary>(`/pathway/patient/${patientId}/assessments/${id}/summary`),
     enabled: !!id,
   })
+
+/** Mark a pathway summary as reviewed (optional note). The patient is told. */
+export function useReviewPathwaySummary(patientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, note }: { id: string; note?: string }) =>
+      (await api.patch<PathwaySummary>(`/pathway/patient/${patientId}/assessments/${id}/review`, { note: note || undefined })).data,
+    onSuccess: (data) => {
+      queryClient.setQueryData(patientKeys.record(patientId, `pathway-summary-${data.id}`), data)
+      queryClient.invalidateQueries({ queryKey: patientKeys.record(patientId, 'pathways') })
+    },
+  })
+}
+
+export const usePatientGuardianObservations = (patientId: string) =>
+  useQuery({ queryKey: patientKeys.record(patientId, 'guardian'), queryFn: get<GuardianObservation[]>(`/guardian/patient/${patientId}/observations`) })
 
 export const usePatientActivities = (patientId: string) =>
   useQuery({ queryKey: patientKeys.record(patientId, 'activities'), queryFn: get<ActivityEntryRecord[]>(`/cbt/entries/patient/${patientId}`) })

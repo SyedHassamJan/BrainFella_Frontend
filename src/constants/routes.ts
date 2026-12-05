@@ -12,5 +12,7 @@ export const ROUTES = {
   THERAPIST_PATIENTS: '/therapist/patients',
   THERAPIST_APPOINTMENTS: '/therapist/appointments',
   ADMIN_THERAPISTS: '/admin/therapists',
+  ADMIN_AUDIT: '/admin/audit',
+  GUARDIAN: '/guardian',
   ADMIN_LOGIN: '/admin/login',
 } as const
