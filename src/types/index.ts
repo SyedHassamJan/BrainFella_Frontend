@@ -175,12 +175,15 @@ export interface MoodLogEntry {
   /** Tone of the note from the emotion model; null if no note or the model was unavailable */
   detectedEmotion?: EmotionLabel | null
   emotionScore?: number | null
+  /** Optional bipolar-pathway tracking: energy 1-10 and hours slept */
+  energy?: number | null
+  sleepHours?: number | null
   loggedAt: string
 }
 
 export interface QuestionnaireResult {
   id: string
-  type: 'PHQ9' | 'GAD7' | 'OCIR' | 'DASS21'
+  type: 'PHQ9' | 'GAD7' | 'OCIR' | 'DASS21' | 'MDQ'
   score: number
   severityLabel: string
   subscores?: Record<string, { score: number; severity: string }> | null
@@ -211,4 +214,83 @@ export interface WeeklyReportSummary {
   totalChatSessions: number
   exercisesCompleted: number
   appointmentsHeld: number
+}
+
+// ---- Support pathways (OCD, bipolar-related): screening support, never a diagnosis
+export type Pathway = 'OCD' | 'BIPOLAR'
+export type NextStepCode = 'information' | 'routine_assessment' | 'prompt_assessment' | 'urgent_support'
+
+export interface PathwayAssessmentItem {
+  id: string
+  pathway: Pathway
+  safetyFlag: boolean
+  nextStep: NextStepCode
+  createdAt: string
+}
+
+export interface PathwaySummary {
+  id: string
+  pathway: Pathway
+  pathwayName: string
+  createdAt: string
+  disclaimer: string
+  patientReport: { source: string; answers: { questionId: string; question: string; choice: string | null; text: string | null; skipped: boolean }[] }
+  questionnaire: { source: string; instrument: string; type: string; missing?: boolean; takenAt?: string; score?: number; result?: string }
+  tracking:
+    | { kind: 'activities'; days: number; activities: { exerciseId: string; title: string; entries: number }[] }
+    | { kind: 'mood_energy_sleep'; days: number; checkIns: number; averageEnergy: number | null; averageSleepHours: number | null; shortestSleepHours: number | null; nightsUnder5Hours: number }
+  safety: { flagged: boolean; message: string }
+  nextStep: { code: NextStepCode; text: string }
+  limitations: string[]
+  contentStatus: string
+}
+
+export interface ActivityField {
+  key: string
+  label: string
+  kind: 'text' | 'longtext' | 'scale' | 'number' | 'choice' | 'list'
+  max?: number
+}
+
+export interface ActivityEntryRecord {
+  id: string
+  exerciseId: string
+  answers: Record<string, string | number | string[]>
+  isCrisis: boolean
+  createdAt: string
+  exercise: { id: string; title: string; pathway: Pathway | null; fields: ActivityField[] | null }
+}
+
+export interface ErpStep {
+  description: string
+  expectedDistress: number
+}
+
+export interface ErpPlan {
+  id: string
+  patientId: string
+  therapistId: string
+  title: string
+  steps: ErpStep[]
+  instructions?: string | null
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  therapist: { id: string; name: string }
+  progress: { id: string; stepIndex: number; distressBefore: number; distressAfter: number; note?: string | null; isCrisis: boolean; createdAt: string }[]
+}
+
+export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+export interface TherapistAppointment {
+  id: string
+  patientId: string
+  therapistId: string
+  scheduledAt: string
+  duration: number
+  sessionType: 'ONLINE' | 'IN_PERSON'
+  status: AppointmentStatus
+  notes?: string | null
+  therapistNotes?: string | null
+  meetingLink?: string | null
+  patient: { id: string; name: string; email: string; profileImage?: string | null }
 }

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { BookOpen, Bell, LogOut, User, LayoutDashboard, Settings, Stethoscope, ShieldCheck, Users } from 'lucide-react'
+import { BookOpen, Bell, LogOut, User, LayoutDashboard, Settings, Stethoscope, ShieldCheck, Users, CalendarDays } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { useAuth } from '@/hooks/useAuth'
 import { useUnreadNotificationCount } from '@/hooks/useNotifications'
@@ -103,6 +103,9 @@ export function Navbar() {
                 <>
                   <NavLink href={ROUTES.THERAPIST_PATIENTS} icon={<Users size={15} />} onHero={onHero}>
                     Patients
+                  </NavLink>
+                  <NavLink href={ROUTES.THERAPIST_APPOINTMENTS} icon={<CalendarDays size={15} />} onHero={onHero}>
+                    Sessions
                   </NavLink>
                   <NavLink href={ROUTES.THERAPIST_APPLICATION} icon={<Stethoscope size={15} />} onHero={onHero}>
                     My profile

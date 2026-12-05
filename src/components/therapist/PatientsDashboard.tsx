@@ -15,6 +15,7 @@ import {
   useTherapistPatients,
 } from '@/hooks/useTherapistPatients'
 import type { ApiError, JournalEntry, TherapistPatient } from '@/types'
+import { ActivitySection, ErpSection, PathwaySection } from './PathwaySections'
 
 const card: React.CSSProperties = {
   background: '#ffffff',
@@ -127,6 +128,11 @@ function MoodSection({ patientId }: { patientId: string }) {
               <span style={muted}>{fmt(m.loggedAt)}</span>
             </span>
           </div>
+          {m.energy != null || m.sleepHours != null ? (
+            <span style={muted}>
+              {[m.energy != null ? `Energy ${m.energy}/10` : null, m.sleepHours != null ? `Slept ${m.sleepHours} h` : null].filter(Boolean).join(' · ')}
+            </span>
+          ) : null}
           {m.note ? <p style={{ ...body, whiteSpace: 'pre-wrap' }}>&ldquo;{m.note}&rdquo;</p> : null}
           {m.note ? (
             <span style={muted}>
@@ -172,7 +178,7 @@ function ScreeningSection({ patientId }: { patientId: string }) {
   )
 }
 
-const QUESTIONNAIRE_NAME: Record<string, string> = { PHQ9: 'PHQ-9 (depression)', GAD7: 'GAD-7 (anxiety)', OCIR: 'OCI-R (OCD)', DASS21: 'DASS-21' }
+const QUESTIONNAIRE_NAME: Record<string, string> = { PHQ9: 'PHQ-9 (depression)', GAD7: 'GAD-7 (anxiety)', OCIR: 'OCI-R (OCD)', DASS21: 'DASS-21', MDQ: 'MDQ (bipolar-related screening)' }
 
 function QuestionnaireSection({ patientId }: { patientId: string }) {
   const q = usePatientQuestionnaires(patientId)
@@ -215,6 +221,9 @@ function ReportSection({ patientId }: { patientId: string }) {
 }
 
 const TABS = [
+  { key: 'pathways', label: 'Support pathways', Section: PathwaySection },
+  { key: 'activities', label: 'Activities', Section: ActivitySection },
+  { key: 'erp', label: 'ERP plan', Section: ErpSection },
   { key: 'journal', label: 'Journal', Section: JournalSection },
   { key: 'moods', label: 'Check-ins', Section: MoodSection },
   { key: 'screening', label: 'Screening', Section: ScreeningSection },
@@ -223,7 +232,7 @@ const TABS = [
 ] as const
 
 function PatientRecords({ patient }: { patient: TherapistPatient }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('journal')
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('pathways')
   const { Section } = TABS.find((t) => t.key === tab)!
   const how = [
     patient.viaAppointment ? 'You have a confirmed session together' : null,

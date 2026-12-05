@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import type {
+  ActivityEntryRecord,
+  ErpPlan,
+  ErpStep,
   JournalEntry,
+  PathwayAssessmentItem,
+  PathwaySummary,
   MoodLogEntry,
   PaginatedResponse,
   QuestionnaireResult,
@@ -49,5 +54,40 @@ export function useCommentOnJournal(patientId: string) {
     mutationFn: async ({ entryId, comment }: { entryId: string; comment: string }) =>
       (await api.patch<JournalEntry>(`/journal/${entryId}/comment`, { therapistComment: comment })).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: patientKeys.record(patientId, 'journal') }),
+  })
+}
+
+export const usePatientPathways = (patientId: string) =>
+  useQuery({ queryKey: patientKeys.record(patientId, 'pathways'), queryFn: get<PathwayAssessmentItem[]>(`/pathway/patient/${patientId}/assessments`) })
+
+export const usePatientPathwaySummary = (patientId: string, id: string | null) =>
+  useQuery({
+    queryKey: patientKeys.record(patientId, `pathway-summary-${id}`),
+    queryFn: get<PathwaySummary>(`/pathway/patient/${patientId}/assessments/${id}/summary`),
+    enabled: !!id,
+  })
+
+export const usePatientActivities = (patientId: string) =>
+  useQuery({ queryKey: patientKeys.record(patientId, 'activities'), queryFn: get<ActivityEntryRecord[]>(`/cbt/entries/patient/${patientId}`) })
+
+export const usePatientErpPlans = (patientId: string) =>
+  useQuery({ queryKey: patientKeys.record(patientId, 'erp'), queryFn: get<ErpPlan[]>(`/erp/patient/${patientId}`) })
+
+export interface ErpPlanInput {
+  title: string
+  steps: ErpStep[]
+  instructions?: string
+  isActive?: boolean
+}
+
+/** Create (no planId) or update an ERP plan. Written by the therapist only. */
+export function useSaveErpPlan(patientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ planId, input }: { planId?: string; input: ErpPlanInput }) =>
+      planId
+        ? (await api.put<ErpPlan>(`/erp/${planId}`, input)).data
+        : (await api.post<ErpPlan>(`/erp/patient/${patientId}`, input)).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: patientKeys.record(patientId, 'erp') }),
   })
 }
