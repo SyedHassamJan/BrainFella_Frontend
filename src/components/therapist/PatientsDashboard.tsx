@@ -16,6 +16,7 @@ import {
 } from '@/hooks/useTherapistPatients'
 import type { ApiError, JournalEntry, TherapistPatient } from '@/types'
 import { ActivitySection, ErpSection, PathwaySection } from './PathwaySections'
+import { SuggestionsSection } from './SuggestionsSection'
 
 const card: React.CSSProperties = {
   background: '#ffffff',
@@ -153,6 +154,15 @@ const RISKS = [
   ['ocdRisk', 'OCD'],
 ] as const
 
+/** Same bands as the mobile app: a level word, never a bare 0–100 number. */
+function riskLevel(score: number | null | undefined): string {
+  if (score === null || score === undefined) return '—'
+  if (score < 25) return 'Low'
+  if (score < 50) return 'Mild'
+  if (score < 75) return 'Moderate'
+  return 'High'
+}
+
 function ScreeningSection({ patientId }: { patientId: string }) {
   const q = usePatientScreening(patientId)
   if (q.isLoading) return <Loading />
@@ -160,7 +170,7 @@ function ScreeningSection({ patientId }: { patientId: string }) {
   if (!q.data?.length) return <Empty text="No screening results yet." />
   return (
     <div>
-      <p style={{ ...muted, marginBottom: 8 }}>Rule-based risk indicators (0–100) from questionnaires, text and facial signals. A screening result, not a diagnosis.</p>
+      <p style={{ ...muted, marginBottom: 8 }}>Rule-based risk levels (Low / Mild / Moderate / High) from questionnaires, text and, if the patient allows the camera, facial signals. A screening result, not a diagnosis.</p>
       {[...q.data].reverse().map((a) => (
         <div key={a.id} style={{ borderTop: '1px solid rgba(0,0,0,0.06)', padding: '12px 0' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}>
@@ -169,7 +179,7 @@ function ScreeningSection({ patientId }: { patientId: string }) {
           </div>
           <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
             {RISKS.map(([key, name]) => (
-              <span key={key} style={body}><strong>{name}:</strong> {a[key] ?? '—'}</span>
+              <span key={key} style={body}><strong>{name}:</strong> {riskLevel(a[key])}</span>
             ))}
           </div>
         </div>
@@ -222,6 +232,7 @@ function ReportSection({ patientId }: { patientId: string }) {
 
 const TABS = [
   { key: 'pathways', label: 'Support pathways', Section: PathwaySection },
+  { key: 'suggestions', label: 'Suggested exercises', Section: SuggestionsSection },
   { key: 'activities', label: 'Activities', Section: ActivitySection },
   { key: 'erp', label: 'ERP plan', Section: ErpSection },
   { key: 'journal', label: 'Journal', Section: JournalSection },

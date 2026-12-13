@@ -84,6 +84,8 @@ export interface PaginatedResponse<T> {
 // API error shape from NestJS
 export interface ApiError {
   message: string
+  /** Stable reason when the API gives one, e.g. EMAIL_NOT_VERIFIED. */
+  code?: string
   statusCode: number
   timestamp: string
   path: string
@@ -216,8 +218,8 @@ export interface WeeklyReportSummary {
   appointmentsHeld: number
 }
 
-// ---- Support pathways (OCD, bipolar-related): screening support, never a diagnosis
-export type Pathway = 'OCD' | 'BIPOLAR'
+// ---- Support pathways (OCD, bipolar-related, psychosis-related): screening support, never a diagnosis
+export type Pathway = 'OCD' | 'BIPOLAR' | 'PSYCHOSIS'
 export type NextStepCode = 'information' | 'routine_assessment' | 'prompt_assessment' | 'urgent_support'
 
 export interface PathwayAssessmentItem {
@@ -225,6 +227,7 @@ export interface PathwayAssessmentItem {
   pathway: Pathway
   safetyFlag: boolean
   nextStep: NextStepCode
+  entryMode?: 'PATIENT_REPORTED' | 'PATIENT_ASSISTED_ENTRY'
   createdAt: string
   reviewStatus?: 'PENDING' | 'REVIEWED'
   reviewedAt?: string | null
@@ -250,8 +253,9 @@ export interface PathwaySummary {
   pathwayName: string
   createdAt: string
   disclaimer: string
-  patientReport: { source: string; answers: { questionId: string; question: string; choice: string | null; text: string | null; skipped: boolean }[] }
-  questionnaire: { source: string; instrument: string; type: string; missing?: boolean; takenAt?: string; score?: number; result?: string }
+  patientReport: { source: string; note?: string | null; answers: { questionId: string; question: string; choice: string | null; text: string | null; inputMode?: 'typed' | 'voice' | null; skipped: boolean }[] }
+  questionnaire: { source: string; instrument: string | null; type: string | null; missing?: boolean; notIncluded?: boolean; note?: string | null; takenAt?: string; score?: number; result?: string }
+  otherQuestionnaires?: { source: string; instrument: string; type: string; takenAt: string; score: number; result: string }[]
   tracking:
     | { kind: 'activities'; days: number; activities: { exerciseId: string; title: string; entries: number }[] }
     | { kind: 'mood_energy_sleep'; days: number; checkIns: number; averageEnergy: number | null; averageSleepHours: number | null; shortestSleepHours: number | null; nightsUnder5Hours: number }
@@ -345,4 +349,24 @@ export interface TherapistAppointment {
   therapistNotes?: string | null
   meetingLink?: string | null
   patient: { id: string; name: string; email: string; profileImage?: string | null }
+}
+
+/** A CBT exercise the fixed rules suggested to a patient, as a linked therapist sees it. */
+export interface ExerciseSuggestionRecord {
+  id: string
+  exercise: { id: string; slug: string | null; title: string; category: string; pathway: string | null; duration: number | null; reviewStatus: string }
+  ruleIds: string[]
+  reasons: string[]
+  basedOn: { kind: 'QUESTIONNAIRE' | 'PATHWAY' | 'MOOD'; id: string | null; label: string }[]
+  reviewStatus: 'PENDING' | 'APPROPRIATE' | 'NOT_APPROPRIATE'
+  reviewNote: string | null
+  reviewedAt: string | null
+  reviewerName: string | null
+  updatedAt: string
+}
+
+export interface RecommendationRule {
+  id: string
+  when: string
+  suggests: string[]
 }

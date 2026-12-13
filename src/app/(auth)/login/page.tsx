@@ -143,6 +143,15 @@ export default function LoginPage() {
           <div className="auth-card" style={{ padding: '36px 32px', background: '#fff', borderRadius: '24px', boxShadow: '0 8px 30px rgba(0,0,0,0.05)' }}>
             <LoginForm />
 
+            <p style={{ textAlign: 'right', marginTop: 12 }}>
+              <Link
+                href={ROUTES.FORGOT_PASSWORD}
+                style={{ color: 'var(--color-blue)', fontWeight: 700, textDecoration: 'none', fontFamily: "'DM Sans', sans-serif", fontSize: '0.88rem' }}
+              >
+                Forgot your password?
+              </Link>
+            </p>
+
             <div style={{
               display: 'flex', alignItems: 'center', gap: 16,
               margin: '24px 0',

@@ -8,6 +8,8 @@ import { loginSchema, type LoginFormValues } from '@/schemas/loginSchema'
 import { useLogin } from '@/hooks/useLogin'
 import type { AxiosError } from 'axios'
 import type { ApiError } from '@/types'
+import Link from 'next/link'
+import { ROUTES } from '@/constants/routes'
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
@@ -28,6 +30,7 @@ export function LoginForm() {
   const axiosError = loginMutation.error as AxiosError<ApiError> | null
   const errorMessage =
     axiosError?.response?.data?.message ?? axiosError?.message
+  const unverified = axiosError?.response?.data?.code === 'EMAIL_NOT_VERIFIED'
 
   const inputStyle = {
     width: '100%',
@@ -70,6 +73,11 @@ export function LoginForm() {
           <p style={{ color: '#e11d48', fontSize: '0.875rem', fontFamily: "'DM Sans', sans-serif", fontWeight: 500 }}>
             {errorMessage}
           </p>
+          {unverified ? (
+            <Link href={`${ROUTES.VERIFY_EMAIL}?email=${encodeURIComponent(loginMutation.variables?.email ?? '')}`} style={{ display: 'inline-block', marginTop: 8, color: 'var(--color-dark)', fontWeight: 700, fontSize: '0.875rem', fontFamily: "'DM Sans', sans-serif" }}>
+              Enter my code →
+            </Link>
+          ) : null}
         </div>
       )}
 

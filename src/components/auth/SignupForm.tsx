@@ -263,7 +263,9 @@ export function SignupForm() {
             <span style={{ color: 'var(--color-blue)', fontWeight: 700 }}>Privacy Policy</span>.
             I understand BrainHealth is a support tool, not a replacement for professional care, and that
             if my messages suggest I may be in danger, a therapist I am working with may be told so they
-            can check in.
+            can check in. To reply and to notice the tone of what I write, BrainHealth sends chat messages
+            and written entries (without my name or email) to outside AI services: Groq for chat replies
+            and Hugging Face for emotion and language signals.
           </label>
         </div>
         {errors.acceptTerms && <p style={errorStyle}>{errors.acceptTerms.message}</p>}

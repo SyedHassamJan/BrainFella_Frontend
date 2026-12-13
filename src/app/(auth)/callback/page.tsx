@@ -5,7 +5,22 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { Spinner } from '@/components/ui/Spinner'
 import { ROUTES } from '@/constants/routes'
-import type { User } from '@/types'
+import api from '@/lib/api'
+import type { AuthResponse } from '@/types'
+
+/**
+ * One exchange per code: the code works once, and React may run the effect
+ * twice in development, so a second run reuses the first request.
+ */
+const exchanges = new Map<string, Promise<AuthResponse>>()
+function exchange(code: string) {
+  let p = exchanges.get(code)
+  if (!p) {
+    p = api.post<AuthResponse>('/auth/google/exchange', { code }).then((r) => r.data)
+    exchanges.set(code, p)
+  }
+  return p
+}
 
 function OAuthCallbackContent() {
   const router = useRouter()
@@ -13,36 +28,35 @@ function OAuthCallbackContent() {
   const { setUser, setAccessToken, setRefreshToken } = useAuthStore()
 
   useEffect(() => {
-    const userId = searchParams.get('userId')
-    const name = searchParams.get('name')
-    const accessToken = searchParams.get('accessToken')
-    const refreshToken = searchParams.get('refreshToken')
-    const role = searchParams.get('role') as User['role'] | null
-
-    if (!userId || !accessToken) {
+    // The API sends a one-time code (never tokens in the URL); swap it for a session once.
+    const code = searchParams.get('code')
+    if (!code) {
       router.replace(`${ROUTES.LOGIN}?error=oauth_failed`)
       return
     }
-
-    // Store the token and user in auth store (persisted to localStorage)
-    setAccessToken(accessToken)
-    if (refreshToken) setRefreshToken(refreshToken)
-    setUser({
-      id: userId,
-      name: name ?? 'User',
-      role: role ?? 'PATIENT',
-      email: '',
-      isActive: true,
-      createdAt: new Date().toISOString(),
-    })
-
-    // Redirect based on role
-    if (role === 'THERAPIST') {
-      router.replace(ROUTES.NOTIFICATIONS)
-    } else if (role === 'ADMIN') {
-      router.replace(ROUTES.HOME)
-    } else {
-      router.replace(ROUTES.JOURNAL)
+    let cancelled = false
+    exchange(code)
+      .then((data) => {
+        if (cancelled) return
+        setAccessToken(data.accessToken)
+        setRefreshToken(data.refreshToken)
+        setUser({
+          id: data.id,
+          name: data.name ?? 'User',
+          role: data.role,
+          email: '',
+          isActive: true,
+          createdAt: new Date().toISOString(),
+        })
+        if (data.role === 'THERAPIST') router.replace(ROUTES.NOTIFICATIONS)
+        else if (data.role === 'GUARDIAN') router.replace(ROUTES.GUARDIAN)
+        else router.replace(ROUTES.JOURNAL)
+      })
+      .catch(() => {
+        if (!cancelled) router.replace(`${ROUTES.LOGIN}?error=oauth_failed`)
+      })
+    return () => {
+      cancelled = true
     }
   }, [searchParams, router, setUser, setAccessToken, setRefreshToken])
 

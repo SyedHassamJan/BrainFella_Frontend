@@ -1,0 +1,33 @@
+import Link from 'next/link'
+import type { Metadata } from 'next'
+import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm'
+import { ROUTES } from '@/constants/routes'
+
+export const metadata: Metadata = {
+  title: 'Reset your password — BrainHealth',
+  description: 'Get a one-time code by email and set a new BrainHealth password.',
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <div style={{ minHeight: '100vh', background: 'var(--color-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 24px' }}>
+      <div style={{ width: '100%', maxWidth: 460 }}>
+        <Link
+          href={ROUTES.LOGIN}
+          style={{ display: 'inline-flex', color: 'var(--color-text-muted)', fontFamily: "'Epilogue', sans-serif", fontSize: '0.9rem', textDecoration: 'none', marginBottom: 32 }}
+        >
+          ← Back to sign in
+        </Link>
+        <h1 style={{ fontFamily: "'Epilogue', sans-serif", fontSize: 'clamp(1.8rem, 4vw, 2.4rem)', fontWeight: 900, letterSpacing: '-1.5px', color: 'var(--color-dark)', marginBottom: 10 }}>
+          Forgot your password?
+        </h1>
+        <p style={{ color: 'var(--color-text-muted)', fontSize: '1rem', marginBottom: 28 }}>
+          It happens. We&apos;ll email you a 6-digit code to set a new one.
+        </p>
+        <div className="auth-card" style={{ padding: '32px', background: '#fff', borderRadius: 24, boxShadow: '0 8px 30px rgba(0,0,0,0.05)' }}>
+          <ForgotPasswordForm />
+        </div>
+      </div>
+    </div>
+  )
+}

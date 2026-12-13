@@ -2,6 +2,8 @@ export const ROUTES = {
   HOME: '/',
   LOGIN: '/login',
   SIGNUP: '/signup',
+  FORGOT_PASSWORD: '/forgot-password',
+  VERIFY_EMAIL: '/verify-email',
   JOURNAL: '/journal',
   JOURNAL_NEW: '/journal/new',
   JOURNAL_DETAIL: (id: string) => `/journal/${id}`,

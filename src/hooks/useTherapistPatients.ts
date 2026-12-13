@@ -4,7 +4,9 @@ import type {
   ActivityEntryRecord,
   ErpPlan,
   ErpStep,
+  ExerciseSuggestionRecord,
   JournalEntry,
+  RecommendationRule,
   PathwayAssessmentItem,
   PathwaySummary,
   GuardianObservation,
@@ -86,6 +88,24 @@ export const usePatientGuardianObservations = (patientId: string) =>
 
 export const usePatientActivities = (patientId: string) =>
   useQuery({ queryKey: patientKeys.record(patientId, 'activities'), queryFn: get<ActivityEntryRecord[]>(`/cbt/entries/patient/${patientId}`) })
+
+/** Exercises the rules suggested to this patient, with the evidence, for clinician review. */
+export const usePatientSuggestions = (patientId: string) =>
+  useQuery({ queryKey: patientKeys.record(patientId, 'suggestions'), queryFn: get<ExerciseSuggestionRecord[]>(`/cbt/recommendations/patient/${patientId}`) })
+
+/** The rule table itself (the same for every patient). */
+export const useRecommendationRules = () =>
+  useQuery({ queryKey: ['recommendation-rules'], queryFn: get<RecommendationRule[]>('/cbt/recommendations/rules'), staleTime: Infinity })
+
+/** Agree or disagree with a suggestion. "Not appropriate" hides it from the patient. */
+export function useReviewSuggestion(patientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, decision, note }: { id: string; decision: 'APPROPRIATE' | 'NOT_APPROPRIATE'; note?: string }) =>
+      (await api.patch(`/cbt/recommendations/patient/${patientId}/${id}/review`, { decision, note: note || undefined })).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: patientKeys.record(patientId, 'suggestions') }),
+  })
+}
 
 export const usePatientErpPlans = (patientId: string) =>
   useQuery({ queryKey: patientKeys.record(patientId, 'erp'), queryFn: get<ErpPlan[]>(`/erp/patient/${patientId}`) })

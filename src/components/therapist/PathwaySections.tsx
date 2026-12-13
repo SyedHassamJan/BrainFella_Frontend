@@ -45,7 +45,7 @@ const NEXT_STEP: Record<NextStepCode, { text: string; bg: string; fg: string }> 
   routine_assessment: { text: 'Assessment may help', bg: 'rgba(79,70,229,0.08)', fg: '#4338ca' },
   information: { text: 'Information only', bg: 'rgba(0,0,0,0.05)', fg: 'rgba(0,0,0,0.6)' },
 }
-const PATHWAY_NAME = { OCD: 'OCD-related', BIPOLAR: 'Bipolar-related' } as const
+const PATHWAY_NAME = { OCD: 'OCD-related', BIPOLAR: 'Bipolar-related', PSYCHOSIS: 'Psychosis-related' } as const
 
 function Loading() {
   return <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Spinner /></div>
@@ -121,19 +121,37 @@ function SummaryView({ s, patientId }: { s: PathwaySummary; patientId: string })
         <p style={{ ...muted, marginTop: 4 }}>{s.safety.message}</p>
       </div>
       <div>
-        <span style={label}>Patient-reported answers</span>
+        <span style={label}>{s.patientReport.source === 'PATIENT_ASSISTED_ENTRY' ? 'Patient answers, entered with help (assisted entry)' : 'Patient-reported answers'}</span>
+        {s.patientReport.note ? <p style={muted}>{s.patientReport.note}</p> : null}
         {s.patientReport.answers.map((a) => (
           <div key={a.questionId} style={{ padding: '6px 0' }}>
             <p style={muted}>{a.question}</p>
             {a.skipped ? <p style={{ ...muted, fontStyle: 'italic' }}>Skipped</p> : null}
             {a.choice ? <p style={{ ...body, fontWeight: 700 }}>{a.choice}</p> : null}
             {a.text ? <p style={{ ...body, whiteSpace: 'pre-wrap' }}>&ldquo;{a.text}&rdquo;</p> : null}
+            {a.text && a.inputMode === 'voice' ? <p style={muted}>Dictated, then checked by the patient</p> : null}
           </div>
         ))}
       </div>
       <div>
-        <span style={label}>Questionnaire ({s.questionnaire.instrument}, patient-reported)</span>
-        <p style={body}>{s.questionnaire.missing ? 'Not taken yet.' : `${s.questionnaire.result} · score ${s.questionnaire.score} · ${fmt(s.questionnaire.takenAt, false)}`}</p>
+        {s.questionnaire.notIncluded ? (
+          <>
+            <span style={label}>Questionnaire</span>
+            <p style={body}>{s.questionnaire.note ?? 'No validated questionnaire is part of this pathway yet.'}</p>
+          </>
+        ) : (
+          <>
+            <span style={label}>
+              Questionnaire ({s.questionnaire.instrument}, {s.questionnaire.source === 'PATIENT_ASSISTED_ENTRY' ? 'assisted entry' : 'patient-reported'})
+            </span>
+            <p style={body}>{s.questionnaire.missing ? 'Not taken yet.' : `${s.questionnaire.result} · score ${s.questionnaire.score} · ${fmt(s.questionnaire.takenAt, false)}`}</p>
+          </>
+        )}
+        {s.otherQuestionnaires?.map((o) => (
+          <p key={o.type} style={body}>
+            {o.instrument} ({o.source === 'PATIENT_ASSISTED_ENTRY' ? 'assisted entry' : 'patient-reported'}): {o.result} · score {o.score} · {fmt(o.takenAt, false)}
+          </p>
+        ))}
       </div>
       <div>
         <span style={label}>Tracking, last {s.tracking.days} days (patient-reported)</span>
@@ -180,7 +198,7 @@ export function PathwaySection({ patientId }: { patientId: string }) {
   return (
     <div>
       <p style={{ ...muted, marginBottom: 8 }}>
-        Fixed guided questions for OCD- and bipolar-related concerns, routed by transparent rules. Screening support, not a diagnosis; no probability is calculated.
+        Fixed guided questions for OCD-, bipolar- and psychosis-related concerns, routed by transparent rules. Screening support, not a diagnosis; no probability is calculated.
       </p>
       {q.data.map((a) => {
         const ns = NEXT_STEP[a.nextStep]
