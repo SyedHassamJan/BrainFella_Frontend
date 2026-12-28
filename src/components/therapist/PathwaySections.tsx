@@ -198,7 +198,7 @@ export function PathwaySection({ patientId }: { patientId: string }) {
   return (
     <div>
       <p style={{ ...muted, marginBottom: 8 }}>
-        Fixed guided questions for OCD-, bipolar- and psychosis-related concerns, routed by transparent rules. Screening support, not a diagnosis; no probability is calculated.
+        Fixed guided questions for OCD- and bipolar-related concerns, routed by transparent rules. Screening support, not a diagnosis; no probability is calculated.
       </p>
       {q.data.map((a) => {
         const ns = NEXT_STEP[a.nextStep]

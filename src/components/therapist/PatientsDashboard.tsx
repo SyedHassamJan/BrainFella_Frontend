@@ -11,10 +11,9 @@ import {
   usePatientMoods,
   usePatientQuestionnaires,
   usePatientReports,
-  usePatientScreening,
   useTherapistPatients,
 } from '@/hooks/useTherapistPatients'
-import type { ApiError, JournalEntry, TherapistPatient } from '@/types'
+import type { ApiError, JournalEntry, ScoreInterpretation, TherapistPatient } from '@/types'
 import { ActivitySection, ErpSection, PathwaySection } from './PathwaySections'
 import { SuggestionsSection } from './SuggestionsSection'
 
@@ -147,48 +146,9 @@ function MoodSection({ patientId }: { patientId: string }) {
   )
 }
 
-const RISKS = [
-  ['depressionRisk', 'Depression'],
-  ['anxietyRisk', 'Anxiety'],
-  ['stressRisk', 'Stress'],
-  ['ocdRisk', 'OCD'],
-] as const
+const QUESTIONNAIRE_NAME: Record<string, string> = { OCIR: 'OCI-R (OCD)', MDQ: 'MDQ (bipolar)', HCL32: 'HCL-32 (bipolar)' }
 
-/** Same bands as the mobile app: a level word, never a bare 0–100 number. */
-function riskLevel(score: number | null | undefined): string {
-  if (score === null || score === undefined) return '—'
-  if (score < 25) return 'Low'
-  if (score < 50) return 'Mild'
-  if (score < 75) return 'Moderate'
-  return 'High'
-}
-
-function ScreeningSection({ patientId }: { patientId: string }) {
-  const q = usePatientScreening(patientId)
-  if (q.isLoading) return <Loading />
-  if (q.error) return <LoadError error={q.error} />
-  if (!q.data?.length) return <Empty text="No screening results yet." />
-  return (
-    <div>
-      <p style={{ ...muted, marginBottom: 8 }}>Rule-based risk levels (Low / Mild / Moderate / High) from questionnaires, text and, if the patient allows the camera, facial signals. A screening result, not a diagnosis.</p>
-      {[...q.data].reverse().map((a) => (
-        <div key={a.id} style={{ borderTop: '1px solid rgba(0,0,0,0.06)', padding: '12px 0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}>
-            <span style={muted}>{fmt(a.computedAt)} · {a.confidence} confidence · inputs: {a.inputsUsed.join(', ') || '—'}</span>
-            {a.crisisFlag ? <CrisisPill /> : null}
-          </div>
-          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
-            {RISKS.map(([key, name]) => (
-              <span key={key} style={body}><strong>{name}:</strong> {riskLevel(a[key])}</span>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-const QUESTIONNAIRE_NAME: Record<string, string> = { PHQ9: 'PHQ-9 (depression)', GAD7: 'GAD-7 (anxiety)', OCIR: 'OCI-R (OCD)', DASS21: 'DASS-21', MDQ: 'MDQ (bipolar-related screening)' }
+const ratingText = (i: ScoreInterpretation) => (i.ratingKind === 'SEVERITY' ? `severity: ${i.rating}` : i.ratingKind === 'IMPACT' ? `patient-rated impact: ${i.rating}` : i.rating)
 
 function QuestionnaireSection({ patientId }: { patientId: string }) {
   const q = usePatientQuestionnaires(patientId)
@@ -198,9 +158,21 @@ function QuestionnaireSection({ patientId }: { patientId: string }) {
   return (
     <div>
       {q.data.map((r) => (
-        <div key={r.id} style={{ borderTop: '1px solid rgba(0,0,0,0.06)', padding: '12px 0', display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <span style={body}><strong>{QUESTIONNAIRE_NAME[r.type] ?? r.type}</strong> · score {r.score} · {r.severityLabel}</span>
-          <span style={muted}>{fmt(r.createdAt)}</span>
+        <div key={r.id} style={{ borderTop: '1px solid rgba(0,0,0,0.06)', padding: '14px 0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <span style={body}>
+              <strong>{QUESTIONNAIRE_NAME[r.type] ?? r.type}</strong> · score {r.score}{r.interpretation ? ` ${r.interpretation.unit}` : ''} · {r.interpretation ? ratingText(r.interpretation) : r.severityLabel}
+            </span>
+            <span style={muted}>{fmt(r.createdAt)}</span>
+          </div>
+          {r.interpretation ? (
+            <p style={{ ...muted, marginTop: 4 }}>
+              {r.interpretation.screenText}
+              {r.interpretation.parts.length ? `. ${r.interpretation.parts.map((x) => `${x.label} ${x.score}/${x.max}`).join(', ')}` : ''}
+              {r.interpretation.facts.length ? `. ${r.interpretation.facts.map((x) => `${x.label}: ${x.value}`).join(', ')}` : ''}
+              . {r.interpretation.source}
+            </p>
+          ) : null}
         </div>
       ))}
     </div>
@@ -237,7 +209,6 @@ const TABS = [
   { key: 'erp', label: 'ERP plan', Section: ErpSection },
   { key: 'journal', label: 'Journal', Section: JournalSection },
   { key: 'moods', label: 'Check-ins', Section: MoodSection },
-  { key: 'screening', label: 'Screening', Section: ScreeningSection },
   { key: 'questionnaires', label: 'Questionnaires', Section: QuestionnaireSection },
   { key: 'reports', label: 'Weekly reports', Section: ReportSection },
 ] as const
@@ -254,6 +225,12 @@ function PatientRecords({ patient }: { patient: TherapistPatient }) {
       <div style={card}>
         <h2 style={{ ...heading, fontSize: '1.5rem', fontWeight: 900, marginBottom: 4 }}>{patient.name}</h2>
         <p style={muted}>{patient.email}{how ? ` · ${how}` : ''}</p>
+        {patient.needsSupportAt ? (
+          <p style={{ ...body, marginTop: 12 }}>
+            <span style={crisisPill}><AlertTriangle size={12} /> May need support</span>{' '}
+            Flagged automatically on {fmt(patient.needsSupportAt)}. Please consider checking in with them. This is not a diagnosis.
+          </p>
+        ) : null}
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {TABS.map((t) => (
@@ -304,6 +281,7 @@ function PatientButton({ p, selected, onSelect }: { p: TherapistPatient; selecte
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ ...body, fontWeight: 700, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
         <span style={muted}>{p.access ? (p.sharedAt ? 'Shares records' : 'Booked session') : 'Contacted on WhatsApp'}</span>
+        {p.needsSupportAt ? <span style={{ ...crisisPill, marginTop: 4 }}><AlertTriangle size={12} /> May need support</span> : null}
       </span>
     </button>
   )

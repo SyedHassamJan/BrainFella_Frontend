@@ -166,6 +166,8 @@ export interface TherapistPatient {
   sharedAt?: string | null
   contactedAt?: string | null
   lastSessionAt?: string | null
+  /** Latest crisis flag in the past 7 days; only ever set when access is true. */
+  needsSupportAt?: string | null
 }
 
 export interface MoodLogEntry {
@@ -183,12 +185,25 @@ export interface MoodLogEntry {
   loggedAt: string
 }
 
+/** What a score means, computed by the API (backend/src/questionnaire/interpretation.ts). */
+export interface ScoreInterpretation {
+  score: number
+  unit: string
+  rating: string
+  ratingKind: 'SEVERITY' | 'IMPACT' | 'NONE'
+  screenPositive: boolean
+  screenText: string
+  parts: { label: string; score: number; max: number }[]
+  facts: { label: string; value: string }[]
+  source: string
+}
+
 export interface QuestionnaireResult {
   id: string
-  type: 'PHQ9' | 'GAD7' | 'OCIR' | 'DASS21' | 'MDQ'
+  type: 'OCIR' | 'MDQ' | 'HCL32'
   score: number
   severityLabel: string
-  subscores?: Record<string, { score: number; severity: string }> | null
+  interpretation?: ScoreInterpretation | null
   createdAt: string
 }
 
